@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>صائد الذهب 💰</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: linear-gradient(135deg, #10152d, #25204b);
+    color: white;
+    font-family: Arial;
+    text-align: center;
+    overflow: hidden;
+}
+
+h1 {
+    color: gold;
+    margin: 12px;
+}
+
+#info {
+    display: flex;
+    justify-content: space-around;
+    font-size: 19px;
+    margin: 10px;
+}
+
+canvas {
+    background: linear-gradient(#101a36, #26345c);
+    border: 3px solid gold;
+    border-radius: 12px;
+    display: block;
+    margin: auto;
+    max-width: 95vw;
+}
+
+button {
+    background: gold;
+    color: #151515;
+    border: none;
+    padding: 13px 25px;
+    border-radius: 12px;
+    font-size: 20px;
+    font-weight: bold;
+    margin: 10px;
+    cursor: pointer;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 35px;
+}
+
+.controls button {
+    width: 85px;
+    font-size: 27px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💰 صائد الذهب 💰</h1>
+
+<div id="info">
+    <span>النقاط: <b id="score">0</b></span>
+    <span>الأفضل: <b id="best">0</b></span>
+</div>
+
+<canvas id="game" width="360" height="500"></canvas>
+
+<button onclick="startGame()" id="start">ابدأ اللعب 🚀</button>
+
+<div class="controls">
+    <button ontouchstart="moveLeft=true" ontouchend="moveLeft=false"
+    onmousedown="moveLeft=true" onmouseup="moveLeft=false">⬅️</button>
+
+    <button ontouchstart="moveRight=true" ontouchend="moveRight=false"
+    onmousedown="moveRight=true" onmouseup="moveRight=false">➡️</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let player = {
+    x: 160,
+    y: 440,
+    width: 40,
+    height: 40,
+    speed: 6
+};
+
+let coins = [];
+let bombs = [];
+let score = 0;
+let best = localStorage.getItem("best") || 0;
+let running = false;
+let moveLeft = false;
+let moveRight = false;
+let frame = 0;
+
+document.getElementById("best").textContent = best;
+
+function startGame() {
+    player.x = 160;
+    coins = [];
+    bombs = [];
+    score = 0;
+    frame = 0;
+    running = true;
+
+    document.getElementById("score").textContent = score;
+    document.getElementById("start").textContent = "إعادة اللعب 🔄";
+
+    requestAnimationFrame(update);
+}
+
+function drawPlayer() {
+    ctx.font = "38px Arial";
+    ctx.fillText("🧑", player.x, player.y + 35);
+}
+
+function drawItems() {
+    coins.forEach(c => {
+        ctx.font = "27px Arial";
+        ctx.fillText("💰", c.x, c.y);
+    });
+
+    bombs.forEach(b => {
+        ctx.font = "28px Arial";
+        ctx.fillText("💣", b.x, b.y);
+    });
+}
+
+function update() {
+    if (!running) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    frame++;
+
+    if (moveLeft) player.x -= player.speed;
+    if (moveRight) player.x += player.speed;
+
+    player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+
+    if (frame % 65 === 0) {
+        coins.push({
+            x: Math.random() * 320,
+            y: -20
+        });
+    }
+
+    if (frame % 100 === 0) {
+        bombs.push({
+            x: Math.random() * 320,
+            y: -20
+        });
+    }
+
+    let speed = 3 + score / 10;
+
+    coins.forEach((c, i) => {
+        c.y += speed;
+
+        if (
+            c.x < player.x + 40 &&
+            c.x + 25 > player.x &&
+            c.y > player.y &&
+            c.y < player.y + 40
+        ) {
+            coins.splice(i, 1);
+            score++;
+            document.getElementById("score").textContent = score;
+        }
+    });
+
+    bombs.forEach((b, i) => {
+        b.y += speed;
+
+        if (
+            b.x < player.x + 40 &&
+            b.x + 25 > player.x &&
+            b.y > player.y &&
+            b.y < player.y + 40
+        ) {
+            gameOver();
+        }
+
+        if (b.y > 520) bombs.splice(i, 1);
+    });
+
+    coins = coins.filter(c => c.y < 520);
+
+    drawItems();
+    drawPlayer();
+
+    requestAnimationFrame(update);
+}
+
+function gameOver() {
+    running = false;
+
+    if (score > best) {
+        best = score;
+        localStorage.setItem("best", best);
+        document.getElementById("best").textContent = best;
+    }
+
+    ctx.fillStyle = "white";
+    ctx.font = "bold 30px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("انتهت اللعبة 💥", 180, 220);
+
+    ctx.font = "20px Arial";
+    ctx.fillText("نتيجتك: " + score, 180, 260);
+    ctx.textAlign = "start";
+}
+
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") moveLeft = true;
+    if (e.key === "ArrowRight") moveRight = true;
+});
+
+document.addEventListener("keyup", e => {
+    if (e.key === "ArrowLeft") moveLeft = false;
+    if (e.key === "ArrowRight") moveRight = false;
+});
+</script>
+
+</body>
+</html>
